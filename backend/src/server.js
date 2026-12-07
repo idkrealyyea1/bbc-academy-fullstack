@@ -36,7 +36,19 @@ app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 100, standardHea
 const bad = (res, code, msg) => res.status(code).json({ error: msg });
 const ok = (res, data, code = 200) => res.status(code).json(data);
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-const isEmail = s => typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+// Same rule as before (one @, something before it, a dot inside the domain, no
+// spaces) but linear time and length-capped: the old regex could be made to
+// run for minutes by one very long string.
+const MAX_EMAIL = 254;
+function isEmail(s) {
+  if (typeof s !== 'string' || s.length < 5 || s.length > MAX_EMAIL) return false;
+  if (/\s/.test(s)) return false;
+  const at = s.indexOf('@');
+  if (at < 1 || at !== s.lastIndexOf('@')) return false;
+  const domain = s.slice(at + 1);
+  const dot = domain.indexOf('.', 1);
+  return dot !== -1 && dot <= domain.length - 2;
+}
 const reqStr = (b, f, max = 500) => typeof b[f] === 'string' && b[f].trim().length > 0 && b[f].length <= max;
 const pick = (o, keys) => keys.reduce((r, k) => { if (o[k] !== undefined) r[k] = o[k]; return r; }, {});
 // The academy runs on Gaza time. A class at 01:00 local is still "today" for
@@ -123,7 +135,8 @@ app.post('/api/auth/register', registerLimiter, wrap(async (req, res) => {
 }));
 app.post('/api/auth/login', wrap(async (req, res) => {
   const { email, username, password } = req.body || {};
-  if (typeof password !== 'string') return bad(res, 400, 'Email and password required');
+  if (typeof password !== 'string' || password.length > 1000) return bad(res, 400, 'Email and password required');
+  if ((typeof email === 'string' && email.length > MAX_EMAIL) || (typeof username === 'string' && username.length > 100)) return bad(res, 400, 'Email and password required');
   // One identifier, two forms: an explicit username, an email value that has
   // an '@', or (from the single login field) a bare string that is a username.
   let user = null;
@@ -853,4 +866,4 @@ async function main() {
   app.listen(PORT, () => console.log(`BBC Academy API listening on http://localhost:${PORT} (store=${store.kind})`));
 }
 if (require.main === module) main();
-module.exports = { app, store, levelFor };
+module.exports = { app, store, levelFor, isEmailForTest: isEmail };
