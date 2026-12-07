@@ -5,6 +5,9 @@
 const crypto = require('crypto');
 function uid() { return crypto.randomUUID(); }
 function now() { return new Date().toISOString(); }
+// A student reaches a course's lessons and homework only while the academy has
+// approved the enrolment. 'pending' (self-requested) and 'cancelled' do not count.
+const ACCESS_STATUSES = ['active', 'completed'];
 
 const DEMO_LEVELS = [
   { code: 'A1', name_en: 'Beginner', name_ar: 'مبتدئ', order_no: 1, description_en: 'First steps: greetings, everyday words, simple sentences.', description_ar: 'خطوات أولى: تحيات وكلمات يومية وجمل بسيطة.' },
@@ -54,7 +57,7 @@ class MemoryStore {
   async deleteCourse(id) { const i = this.courses.findIndex(c => c.id === id); if (i < 0) return false; this.courses.splice(i, 1); return true; }
   async listLessons(courseId) { return this.lessons.filter(l => !courseId || l.course_id === courseId).sort((a, b) => a.order_no - b.order_no); }
   async listLessonsForStudent(studentId) {
-    const ids = new Set(this.enrolments.filter(e => e.student_id === studentId).map(e => e.course_id));
+    const ids = new Set(this.enrolments.filter(e => e.student_id === studentId && ACCESS_STATUSES.includes(e.status)).map(e => e.course_id));
     return this.lessons.filter(l => ids.has(l.course_id)).sort((a, b) => a.order_no - b.order_no);
   }
   async listLessonsForTeacher(teacherId) {
@@ -62,7 +65,7 @@ class MemoryStore {
     return this.lessons.filter(l => ids.has(l.course_id)).sort((a, b) => a.order_no - b.order_no);
   }
   async createLesson(l) { const r = { id: uid(), created_at: now(), ...l }; this.lessons.push(r); return r; }
-  async isEnrolled(studentId, courseId) { return this.enrolments.some(e => e.student_id === studentId && e.course_id === courseId); }
+  async isEnrolled(studentId, courseId) { return this.enrolments.some(e => e.student_id === studentId && e.course_id === courseId && ACCESS_STATUSES.includes(e.status)); }
   async getEnrolment(studentId, courseId) { return this.enrolments.find(e => e.student_id === studentId && e.course_id === courseId) || null; }
   async createEnrolment(e) {
     if (this.enrolments.some(x => x.student_id === e.student_id && x.course_id === e.course_id)) {
@@ -116,7 +119,7 @@ class MemoryStore {
   }
   async listAssignments(courseId) { return this.assignments.filter(a => !courseId || a.course_id === courseId).map(a => this.assignView(a)); }
   async listAssignmentsForStudent(studentId) {
-    const ids = new Set(this.enrolments.filter(e => e.student_id === studentId).map(e => e.course_id));
+    const ids = new Set(this.enrolments.filter(e => e.student_id === studentId && ACCESS_STATUSES.includes(e.status)).map(e => e.course_id));
     return this.assignments.filter(a => ids.has(a.course_id)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).map(a => {
       const s = this.submissions.find(x => x.assignment_id === a.id && x.student_id === studentId) || null;
       return { ...this.assignView(a), submission: s };
@@ -207,10 +210,10 @@ class PgStore {
   async updateCourse(id, p) { const sets = []; const vals = []; let i = 1; for (const [k, v] of Object.entries(p)) { if (['id', 'created_at'].includes(k)) continue; sets.push(`${k}=$${i++}`); vals.push(v); } if (!sets.length) return this.getCourse(id); vals.push(id); return (await this.q(`UPDATE courses SET ${sets.join(',')} WHERE id=$${i} RETURNING *`, vals))[0] || null; }
   async deleteCourse(id) { const r = await this.pool.query('DELETE FROM courses WHERE id=$1', [id]); return r.rowCount > 0; }
   async listLessons(courseId) { return courseId ? this.q('SELECT * FROM lessons WHERE course_id=$1 ORDER BY order_no', [courseId]) : this.q('SELECT * FROM lessons ORDER BY order_no'); }
-  async listLessonsForStudent(studentId) { return this.q('SELECT l.* FROM lessons l JOIN enrolments e ON e.course_id=l.course_id WHERE e.student_id=$1 ORDER BY l.order_no', [studentId]); }
+  async listLessonsForStudent(studentId) { return this.q('SELECT l.* FROM lessons l JOIN enrolments e ON e.course_id=l.course_id WHERE e.student_id=$1 AND e.status IN (\'active\',\'completed\') ORDER BY l.order_no', [studentId]); }
   async listLessonsForTeacher(teacherId) { return this.q('SELECT l.* FROM lessons l JOIN courses c ON c.id=l.course_id WHERE c.teacher_id=$1 ORDER BY l.order_no', [teacherId]); }
   async createLesson(l) { return (await this.q('INSERT INTO lessons (course_id,title_en,title_ar,content_url,material_url,live_class_url,order_no) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *', [l.course_id, l.title_en, l.title_ar || null, l.content_url || null, l.material_url || null, l.live_class_url || null, l.order_no || 1]))[0]; }
-  async isEnrolled(studentId, courseId) { return (await this.q('SELECT 1 FROM enrolments WHERE student_id=$1 AND course_id=$2 LIMIT 1', [studentId, courseId])).length > 0; }
+  async isEnrolled(studentId, courseId) { return (await this.q('SELECT 1 FROM enrolments WHERE student_id=$1 AND course_id=$2 AND status IN (\'active\',\'completed\') LIMIT 1', [studentId, courseId])).length > 0; }
   async getEnrolment(studentId, courseId) { return (await this.q('SELECT * FROM enrolments WHERE student_id=$1 AND course_id=$2', [studentId, courseId]))[0] || null; }
   async createEnrolment(e) { return (await this.q('INSERT INTO enrolments (student_id,course_id,status) VALUES ($1,$2,$3) RETURNING *', [e.student_id, e.course_id, e.status || 'pending']))[0]; }
   async listEnrolmentsForUser(u) { return this.q('SELECT e.*, p.full_name AS student_name FROM enrolments e LEFT JOIN profiles p ON p.id=e.student_id WHERE e.student_id=$1 ORDER BY e.created_at DESC', [u]); }
@@ -240,7 +243,7 @@ class PgStore {
   async getAssignmentFile(assignmentId) { return (await this.q('SELECT * FROM assignment_files WHERE assignment_id=$1', [assignmentId]))[0] || null; }
   async listAssignments(courseId) { return courseId ? this.q('SELECT a.*, EXISTS (SELECT 1 FROM assignment_files f WHERE f.assignment_id=a.id) AS has_file FROM assignments a WHERE course_id=$1 ORDER BY created_at DESC', [courseId]) : this.q('SELECT a.*, EXISTS (SELECT 1 FROM assignment_files f WHERE f.assignment_id=a.id) AS has_file FROM assignments a ORDER BY created_at DESC'); }
   async listAssignmentsForStudent(studentId) {
-    const rows = await this.q('SELECT a.*, EXISTS (SELECT 1 FROM assignment_files f WHERE f.assignment_id=a.id) AS has_file, s.id AS submission_id, s.grade, s.feedback, s.content_text AS submission_text, s.content_url AS submission_url, s.answers AS submission_answers, s.auto_score, s.auto_total, s.submitted_late, s.created_at AS submitted_at FROM assignments a JOIN enrolments e ON e.course_id=a.course_id AND e.student_id=$1 LEFT JOIN submissions s ON s.assignment_id=a.id AND s.student_id=$1 ORDER BY a.created_at DESC', [studentId]);
+    const rows = await this.q('SELECT a.*, EXISTS (SELECT 1 FROM assignment_files f WHERE f.assignment_id=a.id) AS has_file, s.id AS submission_id, s.grade, s.feedback, s.content_text AS submission_text, s.content_url AS submission_url, s.answers AS submission_answers, s.auto_score, s.auto_total, s.submitted_late, s.created_at AS submitted_at FROM assignments a JOIN enrolments e ON e.course_id=a.course_id AND e.student_id=$1 AND e.status IN (\'active\',\'completed\') LEFT JOIN submissions s ON s.assignment_id=a.id AND s.student_id=$1 ORDER BY a.created_at DESC', [studentId]);
     return rows.map(r => ({ ...r, submission: r.submission_id ? { id: r.submission_id, grade: r.grade, feedback: r.feedback, content_text: r.submission_text, content_url: r.submission_url, answers: r.submission_answers || [], auto_score: r.auto_score, auto_total: r.auto_total, submitted_late: r.submitted_late, created_at: r.submitted_at } : null }));
   }
   async listAssignmentsForTeacher(teacherId) { return this.q('SELECT a.*, EXISTS (SELECT 1 FROM assignment_files f WHERE f.assignment_id=a.id) AS has_file FROM assignments a JOIN courses c ON c.id=a.course_id WHERE c.teacher_id=$1 ORDER BY a.created_at DESC', [teacherId]); }
