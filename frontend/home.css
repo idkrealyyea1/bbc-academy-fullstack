@@ -874,3 +874,137 @@ html[dir="rtl"] .page-home .story-media { transform: rotate(1.1deg); }
   .page-home .cefr-level { padding-inline: 0.7rem; }
   .page-home .act-contents a { font-size: var(--fs-xs); }
 }
+
+/* ==========================================================================
+   Premium academic pass
+   A deep ink cover with a brass hairline, a floating credentials card that
+   overlaps the cover, calmer section rhythm, and catalogue rows set as cards.
+   Appended last so it refines the rules above; colours stay on the existing
+   oxblood / paper palette, plus one muted brass for fine rules.
+   ========================================================================== */
+.page-home { --brass: #b59a68; --navy-ink: #17151a; }
+
+/* ---- Cover: ink ground, light type ---- */
+.page-home #home.hero {
+  background: var(--navy-ink);
+  color: var(--ink-text);
+  padding-block: clamp(3.25rem, 6vw, 5.5rem) clamp(7rem, 11vw, 9.5rem);
+  border-block-end: 3px solid var(--brass);
+}
+.page-home #home.hero::before { border-color: rgba(181, 154, 104, 0.22); }
+.page-home #home.hero::after { border-color: rgba(181, 154, 104, 0.12); }
+.page-home .hero-eyebrow { color: var(--brass); }
+.page-home .hero-eyebrow::after { background: rgba(181, 154, 104, 0.45); }
+.page-home .hero-title { color: var(--ink-text); }
+.page-home .hero-title em { color: #e3b7bc; }
+.page-home .hero-lead { color: var(--ink-muted); }
+.page-home #home .btn { --btn-bg: var(--ink-text); --btn-fg: var(--ink); background: var(--ink-text); color: var(--ink); border-color: var(--ink-text); }
+.page-home #home .btn:hover { background: #fff; }
+.page-home #home .btn.outline { background: transparent; color: var(--ink-text); border-color: var(--ink-line); }
+.page-home #home .btn.outline:hover { background: rgba(251, 248, 243, 0.08); border-color: var(--brass); }
+.page-home .hero-wave, .page-home .hero-meta { display: none; }
+.page-home .hero-figure {
+  background: transparent;
+  border: 1px solid rgba(181, 154, 104, 0.55);
+  padding: 10px;
+}
+.page-home .hero-caption { background: transparent; border-block-start-color: rgba(181, 154, 104, 0.4); }
+.page-home .hero-caption .meta { color: var(--brass); }
+.page-home .hero-caption strong { color: var(--ink-text); }
+.page-home .hero-index { color: var(--ink-faint); }
+.page-home .hero-actions { gap: 0.75rem; }
+
+/* Contents strip on ink */
+.page-home .act-contents { border-block-start-color: var(--ink-line); margin-block-start: clamp(2.5rem, 5vw, 3.75rem); }
+.page-home .ac-label, .page-home .act-contents a .ac-no { color: var(--ink-faint); }
+.page-home .act-contents a { color: var(--ink-muted); }
+.page-home .act-contents a:hover { color: var(--ink-text); border-block-end-color: var(--brass); }
+.page-home .act-contents a:hover .ac-no { color: var(--brass); }
+.page-home .act-contents a[aria-current="true"] { color: var(--ink-text); border-block-end-color: var(--brass); }
+.page-home .act-contents a[aria-current="true"] .ac-no { color: var(--brass); }
+
+/* ---- Credentials card overlapping the cover ---- */
+.page-home .ledger {
+  background: transparent;
+  color: var(--text);
+  padding-block: 0;
+  margin-block-start: clamp(-5.5rem, -7vw, -4rem);
+  position: relative;
+  z-index: 2;
+}
+.page-home .ledger .trust-inner {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-block-start: 3px solid var(--primary);
+  border-radius: var(--radius-xs);
+  box-shadow: 0 30px 60px -36px rgba(27, 25, 23, 0.45);
+  padding-block: clamp(1.5rem, 2.6vw, 2.25rem);
+  padding-inline: clamp(1rem, 2vw, 1.75rem);
+}
+.page-home .ledger .trust-item { border-inline-start-color: var(--border); }
+.page-home .ledger .trust-item:first-child { padding-inline-start: clamp(1rem, 2.2vw, 1.9rem); }
+.page-home .ledger .ledger-no { color: var(--brass); }
+.page-home .ledger .meta { color: var(--primary); }
+.page-home .ledger .trust-item strong { color: var(--text); }
+.page-home .ledger .trust-item > span:last-child { color: var(--text-secondary); }
+
+/* ---- Rhythm: quieter breaks between sections ---- */
+.page-home .section-divider { display: none; }
+.page-home .act--paths { padding-block-start: clamp(4.5rem, 8vw, 7.5rem); }
+.page-home .act-head { border-block-end-color: rgba(181, 154, 104, 0.55); }
+.page-home .section-title, .page-home .act h2 { letter-spacing: -0.02em; }
+
+/* ---- Learning paths: cards ---- */
+.page-home .path-row {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  margin-block-end: 0.85rem;
+  padding-inline: clamp(1rem, 2vw, 1.6rem);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.page-home .path-row:hover {
+  border-color: var(--brass);
+  box-shadow: 0 18px 36px -28px rgba(27, 25, 23, 0.4);
+  transform: translateY(-2px);
+  padding-inline: clamp(1rem, 2vw, 1.6rem);
+}
+.page-home .paths-list, .page-home .paths-main { border-block-start: 0; }
+
+/* ---- Method steps as quiet cards ---- */
+.page-home .method-step {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-block-start: 2px solid var(--primary);
+  border-radius: var(--radius-xs);
+  padding: clamp(1.1rem, 2vw, 1.6rem);
+}
+
+/* ---- Enrol room ---- */
+.page-home .act--enrol { background: var(--navy-ink); border-block-start: 3px solid var(--brass); }
+.page-home .act--enrol .act-head { border-block-end-color: rgba(181, 154, 104, 0.4); }
+.page-home .act--enrol .act-no, .page-home .act--enrol .enrol-line .n { color: var(--brass); }
+.page-home .act--enrol .section-title em, .page-home .act--enrol .enrol-copy h2 em { color: #e3b7bc; }
+
+/* ---- Footer ---- */
+.page-home .footer { border-block-start: 3px solid var(--brass); }
+
+@media (max-width: 920px) {
+  .page-home #home.hero { padding-block-end: clamp(6.5rem, 16vw, 8rem); }
+  .page-home .ledger { margin-block-start: -4.5rem; }
+  .page-home .ledger .trust-item:nth-child(3),
+  .page-home .ledger .trust-item:nth-child(4) { border-block-start-color: var(--border); }
+  .page-home .ledger .trust-item:nth-child(odd) { padding-inline-start: 0.5rem; }
+}
+@media (max-width: 700px) {
+  .page-home .ledger { margin-block-start: -4rem; }
+  .page-home .ledger .trust-inner { padding-inline: 1.1rem; }
+  .page-home .ledger .trust-item,
+  .page-home .ledger .trust-item:nth-child(odd) { border-block-start-color: var(--border); }
+  .page-home .path-row, .page-home .path-row:hover { padding-inline: 1rem; }
+}
+
+/* Cover caption sits under the photograph, not on it */
+.page-home .hero-figure { display: flex; flex-direction: column; }
+.page-home .hero-figure img { flex: 1 1 auto; min-height: 0; }
+.page-home .hero-figure .hero-caption { position: static; inset: auto; flex: none; width: 100%; background: transparent; }
