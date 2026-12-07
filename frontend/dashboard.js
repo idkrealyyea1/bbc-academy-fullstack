@@ -1675,12 +1675,69 @@
     fillStaffDetail();
   }
 
+  // ----- Admin overview panel (GET /api/admin/overview) ---------------------
+  // Plain HTML/SVG, no chart library. Every figure comes from the API; a rate
+  // with nothing behind it shows a dash instead of a made-up zero.
+  function ovPct(v) { return v === null || v === undefined ? '\u2014' : v + '%'; }
+  function ovKpi(labelEn, labelAr, value, noteEn, noteAr) {
+    return '<div class="dash-ov-kpi"><span class="dash-metric-label">' + h(t(labelEn, labelAr)) + '</span><strong class="dash-ov-kpi-value">' + h(value) + '</strong><span class="dash-metric-note">' + h(t(noteEn, noteAr)) + '</span></div>';
+  }
+  function ovBar(value, tone) {
+    var w = value === null || value === undefined ? 0 : Math.max(0, Math.min(100, value));
+    return '<span class="dash-ov-bar' + (tone ? ' ' + tone : '') + '" role="img" aria-label="' + h(ovPct(value)) + '"><i style="width:' + w + '%"></i></span>';
+  }
+  function ovSeries(series) {
+    var max = Math.max(1, Math.max.apply(null, series.map(function (d) { return d.count; })));
+    var bars = series.map(function (d, i) {
+      var hgt = d.count ? Math.max(8, Math.round(d.count / max * 100)) : 3;
+      return '<span class="dash-ov-col" title="' + h(d.date + ': ' + d.count) + '"><i class="' + (d.count ? 'has' : '') + '" style="height:' + hgt + '%"></i></span>';
+    }).join('');
+    return '<div class="dash-ov-spark" role="img" aria-label="' + h(t('New booking requests, last 14 days', 'طلبات الحجز الجديدة، آخر 14 يوماً')) + '">' + bars + '</div>'
+      + '<div class="dash-ov-spark-axis"><span>' + h(series[0].date.slice(5)) + '</span><span>' + h(series[series.length - 1].date.slice(5)) + '</span></div>';
+  }
+  function adminOverviewPanel(ov) {
+    var tt = ov.totals, bk = ov.bookings;
+    var kpis = '<div class="dash-ov-kpis">'
+      + ovKpi('Active students', 'الطلاب الفعّالون', tt.active_students, tt.students + t(' registered', ' مسجّل'), '')
+      + ovKpi('Pending bookings', 'حجوزات معلّقة', bk.pending, bk.last_7d + t(' new in 7 days', ' جديد خلال 7 أيام'), '')
+      + ovKpi('Attendance rate', 'نسبة الحضور', ovPct(ov.attendance.rate), ov.attendance.records ? ov.attendance.records + t(' records', ' سجل') : t('No records yet', 'لا سجلات بعد'), '')
+      + ovKpi('Homework completion', 'إنجاز الواجبات', ovPct(ov.homework.rate), ov.homework.expected ? ov.homework.submitted + t(' of ', ' من ') + ov.homework.expected : t('No homework yet', 'لا واجبات بعد'), '')
+      + '</div>';
+    var lvMax = Math.max(1, Math.max.apply(null, ov.levels.rows.map(function (l) { return l.enrolments; })));
+    var levelsHtml = ov.levels.rows.map(function (l) {
+      return '<li><span class="dash-ov-lv-code">' + h(l.code) + '</span><span class="dash-ov-lv-name">' + h(lang === 'ar' ? l.name_ar || l.name_en : l.name_en) + '</span>'
+        + '<span class="dash-ov-bar"><i style="width:' + Math.round(l.enrolments / lvMax * 100) + '%"></i></span><b>' + l.enrolments + '</b></li>';
+    }).join('');
+    if (ov.levels.no_level) levelsHtml += '<li class="muted"><span class="dash-ov-lv-code">\u2014</span><span class="dash-ov-lv-name">' + h(t('No level set', 'بدون مستوى')) + '</span><span class="dash-ov-bar"><i style="width:' + Math.round(ov.levels.no_level / lvMax * 100) + '%"></i></span><b>' + ov.levels.no_level + '</b></li>';
+    var rows = ov.courses.map(function (c) {
+      return '<tr><td data-label="' + h(t('Course', 'الدورة')) + '">' + h(lang === 'ar' ? c.title_ar || c.title_en : c.title_en) + '</td>'
+        + '<td data-label="' + h(t('Students', 'الطلاب')) + '">' + c.active_students + '</td>'
+        + '<td data-label="' + h(t('Attendance', 'الحضور')) + '"><span class="dash-ov-cell">' + ovBar(c.attendance_rate) + '<b>' + h(ovPct(c.attendance_rate)) + '</b></span></td>'
+        + '<td data-label="' + h(t('Homework', 'الواجبات')) + '"><span class="dash-ov-cell">' + ovBar(c.homework_rate, 'alt') + '<b>' + h(ovPct(c.homework_rate)) + '</b></span></td></tr>';
+    });
+    var courseTable = rows.length
+      ? '<div class="dash-table-scroll" tabindex="0" role="region" aria-label="' + h(t('Course figures', 'أرقام الدورات')) + '"><table class="dash-ov-table"><tr><th>' + h(t('Course', 'الدورة')) + '</th><th>' + h(t('Students', 'الطلاب')) + '</th><th>' + h(t('Attendance', 'الحضور')) + '</th><th>' + h(t('Homework', 'الواجبات')) + '</th></tr>' + rows.join('') + '</table></div>'
+      : emptyState(t('No courses yet.', 'لا توجد دورات بعد.'));
+    return kpis
+      + '<div class="dash-ov-grid">'
+      + '<div class="card dash-ov-card"><h2 class="dash-card-title">' + h(t('New booking requests', 'طلبات الحجز الجديدة')) + '</h2>'
+      + '<p class="dash-ov-big">' + bk.last_30d + ' <small>' + h(t('in the last 30 days', 'خلال آخر 30 يوماً')) + '</small></p>' + ovSeries(bk.series_14d)
+      + '<p class="dash-metric-note">' + h(t('Pending ', 'معلّقة ') + bk.pending + ' \u00b7 ' + t('Confirmed ', 'مؤكدة ') + bk.confirmed + ' \u00b7 ' + t('Rejected ', 'مرفوضة ') + bk.rejected) + '</p></div>'
+      + '<div class="card dash-ov-card"><h2 class="dash-card-title">' + h(t('Students by level', 'الطلاب حسب المستوى')) + '</h2><ul class="dash-ov-levels">' + levelsHtml + '</ul>'
+      + '<p class="dash-metric-note">' + h(t('Active enrolments, by the level of the course.', 'التسجيلات الفعّالة حسب مستوى الدورة.')) + '</p></div>'
+      + '</div>'
+      + '<div class="card dash-ov-card"><h2 class="dash-card-title">' + h(t('Attendance and homework by course', 'الحضور والواجبات حسب الدورة')) + '</h2>' + courseTable
+      + '<p class="dash-metric-note">' + h(t('Attendance counts present and late against absent; excused is left out. Homework is submissions against active students times assignments.', 'الحضور يحسب الحاضر والمتأخر مقابل الغائب، والمعذور مستثنى. الواجبات هي التسليمات مقابل الطلاب الفعّالين × الواجبات.')) + '</p></div>';
+  }
+
   async function renderAdmin(me) {
     var levels = [];
     try { levels = (await api.req('/api/levels')).levels || []; } catch (e) { levels = []; }
     var data = await Promise.all([
       api.req('/api/admin/users'), api.req('/api/courses?all=1'), api.req('/api/admin/booking-requests'), api.req('/api/enrolments')
     ]);
+    var ov = null;
+    try { ov = (await api.req('/api/admin/overview')).overview || null; } catch (e) { ov = null; }
     var ops = {};
     try { ops.lessons = (await api.req('/api/lessons')).lessons || []; } catch (e) { ops.lessons = null; }
     try { ops.assignments = (await api.req('/api/assignments')).assignments || []; } catch (e) { ops.assignments = null; }
@@ -1695,6 +1752,7 @@
     var teachers = users.filter(function (u) { return u.role === 'teacher'; });
     var unassigned = courses.filter(function (c) { return !c.teacher_id; });
     var recentBookings = bookings.slice(0, 5);
+    var old_statgrid = '<div class="dash-statgrid">' + overview('Students', 'الطلاب', students.length, '', '') + overview('Teachers', 'المعلمون', teachers.length, '', '') + overview('Courses', 'الدورات', courses.length, '', '') + overview('Pending bookings', 'حجوزات معلّقة', pending.length, '', '') + overview('Enrolments', 'التسجيلات', enr.length, '', '') + '</div>';
     var needsHtml = '';
     if (!pending.length && !unassigned.length) needsHtml = '<p class="muted">' + h(t('Nothing needs your attention right now.', 'لا يوجد شيء يحتاج انتباهك الآن.')) + '</p>';
     else {
@@ -1702,7 +1760,7 @@
       if (unassigned.length) needsHtml += '<p>• ' + h(t(unassigned.length + ' course(s) without a teacher.', unassigned.length + ' دورة بدون معلم.')) + ' <a href="#courses">' + h(t('Assign teachers', 'إسناد المعلمين')) + '</a></p>';
     }
     content.innerHTML = view('overview', 'Overview', 'نظرة عامة', heading(me, t('Students, courses and bookings at a glance.', 'الطلاب والدورات والحجوزات في لمحة.'))
-      + '<div class="dash-statgrid">' + overview('Students', 'الطلاب', students.length, '', '') + overview('Teachers', 'المعلمون', teachers.length, '', '') + overview('Courses', 'الدورات', courses.length, '', '') + overview('Pending bookings', 'حجوزات معلّقة', pending.length, '', '') + overview('Enrolments', 'التسجيلات', enr.length, '', '') + '</div>'
+      + (ov ? adminOverviewPanel(ov) + '<div class="dash-statgrid">' + overview('Teachers', 'المعلمون', teachers.length, '', '') + overview('Courses', 'الدورات', courses.length, ov.totals.published_courses + t(' published', ' منشورة'), '') + overview('Enrolments', 'التسجيلات', enr.length, ov.totals.pending_enrolments + t(' pending', ' معلّقة'), '') + '</div>' : old_statgrid)
       + '<div class="card"><h2 class="dash-card-title">' + h(t('Needs your attention', 'يحتاج انتباهك')) + '</h2>' + needsHtml + '</div>'
       + '<div class="card"><h2 class="dash-card-title">' + h(t('Quick actions', 'إجراءات سريعة')) + '</h2><div class="dash-actions"><a class="btn" href="#accounts">' + h(t('Add student', 'إضافة طالب')) + '</a><a class="btn quiet" href="#people">' + h(t('Add teacher', 'إضافة معلم')) + '</a><a class="btn quiet" href="#courses">' + h(t('Create course', 'إنشاء دورة')) + '</a><a class="btn quiet" href="#bookings">' + h(t('Review bookings', 'مراجعة الطلبات')) + '</a></div></div>'
       + '<div class="card"><h2 class="dash-card-title">' + h(t('Recent bookings', 'أحدث الطلبات')) + '</h2>'

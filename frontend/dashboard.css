@@ -120,7 +120,7 @@ body.dashboard-page h3 { overflow-wrap: break-word; }
 }
 :lang(ar) .dash-page-title { font-family: var(--font-arabic); font-weight: 600; line-height: 1.4; }
 .dash-userchip { font-size: var(--fs-sm); color: var(--text-muted); margin-block-start: 0.35rem; }
-.dash-page-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.dash-page-title:focus { outline: none; } /* heading is only focused by script on view change (screen readers); it is not interactive */
 
 /* --------------------------------- Sidebar -------------------------------- */
 .dash-sidebar {
@@ -1245,4 +1245,44 @@ html[dir="rtl"] .hw-progress-fill { transform-origin: right center; }
 .att-stat strong { display: block; font-size: var(--fs-md); color: var(--text); }
 @media (max-width: 520px) {
   .att-breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- Admin overview (dash-ov-*) ----------
+   Only used by the admin Overview view. Same tokens as the rest of the app:
+   paper surfaces, hairline borders, oxblood as the single accent. */
+.dash-ov-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin-block-end: 0.9rem; }
+@media (min-width: 900px) { .dash-ov-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; } }
+.dash-ov-kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+  border-block-start: 3px solid var(--accent);
+  padding: 0.95rem 1.1rem 1rem; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.dash-ov-kpi-value { font-family: var(--font-display); font-size: clamp(1.75rem, 3vw, 2.3rem); line-height: 1.2; font-weight: 500; color: var(--text); }
+:lang(ar) .dash-ov-kpi-value { font-family: var(--font-arabic); font-weight: 600; }
+.dash-ov-grid { display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); margin-block-end: 0.9rem; }
+@media (min-width: 900px) { .dash-ov-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.dash-view .dash-ov-card + .dash-ov-card { margin-block-start: 0; }
+.dash-ov-grid + .dash-ov-card { margin-block-start: 0; }
+.dash-ov-big { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.2; color: var(--text); margin-block-end: 0.6rem; }
+:lang(ar) .dash-ov-big { font-family: var(--font-arabic); font-weight: 600; }
+.dash-ov-big small { font-family: var(--font-sans); font-size: var(--fs-xs); color: var(--text-muted); font-weight: 400; }
+.dash-ov-spark { display: flex; align-items: flex-end; gap: 4px; height: 76px; padding-block-end: 2px; border-block-end: 1px solid var(--border-soft); }
+.dash-ov-col { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; }
+.dash-ov-col i { display: block; width: 100%; border-radius: 2px 2px 0 0; background: var(--border); }
+.dash-ov-col i.has { background: var(--accent); }
+.dash-ov-spark-axis { display: flex; justify-content: space-between; font-size: var(--fs-micro); color: var(--text-muted); margin-block: 4px 0.6rem; direction: ltr; }
+.dash-ov-levels { list-style: none; display: grid; gap: 0.55rem; margin-block-end: 0.6rem; }
+.dash-ov-levels li { display: grid; grid-template-columns: 2.2rem minmax(0, 8.5rem) minmax(0, 1fr) 1.8rem; gap: 0.6rem; align-items: center; font-size: var(--fs-sm); }
+.dash-ov-lv-code { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.dash-ov-lv-name { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-ov-levels b { text-align: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dash-ov-bar { display: block; height: 8px; border-radius: 99px; background: var(--surface-inset); overflow: hidden; min-width: 48px; box-shadow: inset 0 0 0 1px var(--border-soft); }
+.dash-ov-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.dash-ov-bar.alt i { background: var(--info); }
+.dash-ov-cell { display: flex; align-items: center; gap: 0.6rem; min-width: 150px; }
+.dash-ov-cell .dash-ov-bar { flex: 1 1 auto; }
+.dash-ov-cell b { min-width: 3.2rem; text-align: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dash-ov-table td, .dash-ov-table th { vertical-align: middle; }
+@media (max-width: 520px) {
+  .dash-ov-levels li { grid-template-columns: 2rem minmax(0, 6rem) minmax(0, 1fr) 1.6rem; gap: 0.45rem; }
 }
