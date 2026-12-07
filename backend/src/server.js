@@ -32,6 +32,48 @@ app.use((req, res, next) => {
 const origins = (process.env.CORS_ORIGIN || 'http://localhost:8000,http://localhost:5173').split(',').map(s => s.trim()).filter(Boolean);
 app.use(cors({ origin: (o, cb) => (!o || origins.includes(o) ? cb(null, true) : cb(new Error('CORS origin not allowed'))), credentials: true }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 100, standardHeaders: true }));
+// Wrong passwords from one IP are capped much lower than normal traffic.
+app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, skipSuccessfulRequests: true, message: { error: 'Too many failed attempts. Try again in a few minutes.' } }));
+
+// --- Password rules (new passwords only; existing ones keep working) ---
+const COMMON_PASSWORDS = new Set(['password', 'password1', 'password123', '12345678', '123456789', '1234567890', '87654321', '12341234',
+  '11111111', '00000000', 'qwerty123', 'qwertyui', 'qwertyuiop', 'iloveyou', 'abc12345', 'abcd1234', '1q2w3e4r', 'admin123', 'admin1234',
+  'welcome1', 'welcome123', 'letmein1', 'demo1234', 'demo1234!', 'bbc12345', 'bbcacademy', 'english1', 'english123']);
+function passwordProblem(p, label = 'Password') {
+  if (typeof p !== 'string' || p.length < 8) return `${label} must be at least 8 characters`;
+  if (p.length > 200) return `${label} is too long`;
+  if (/^(.)\1+$/.test(p) || COMMON_PASSWORDS.has(p.toLowerCase())) return `${label} is too common, choose a less guessable one`;
+  return null;
+}
+
+// --- Login protection ---
+// Per-account lock: too many wrong passwords for one login name pauses that
+// name for a while, whichever IP the guesses come from. Kept in memory (one
+// API process), so a restart clears it. A correct login clears the count.
+const LOGIN_MAX_FAILS = 10;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+const loginFails = new Map();
+function loginKey(email, username) {
+  const v = typeof username === 'string' && username.trim() ? username : (typeof email === 'string' ? email : '');
+  return v.trim().toLowerCase().slice(0, 254);
+}
+function loginLocked(key) {
+  const f = loginFails.get(key);
+  if (!f) return false;
+  if (Date.now() - f.first > LOGIN_LOCK_MS) { loginFails.delete(key); return false; }
+  return f.count >= LOGIN_MAX_FAILS;
+}
+function loginFailed(key) {
+  if (!key) return;
+  const now = Date.now();
+  const f = loginFails.get(key);
+  if (!f || now - f.first > LOGIN_LOCK_MS) loginFails.set(key, { count: 1, first: now });
+  else f.count++;
+  if (loginFails.size > 5000) for (const [k, v] of loginFails) if (now - v.first > LOGIN_LOCK_MS) loginFails.delete(k);
+}
+// A real bcrypt compare runs even when the account does not exist, so the
+// response time does not reveal which login names are real.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 
 const bad = (res, code, msg) => res.status(code).json({ error: msg });
 const ok = (res, data, code = 200) => res.status(code).json(data);
@@ -105,7 +147,7 @@ app.post('/api/auth/register', registerLimiter, wrap(async (req, res) => {
   if (!setupKey || req.headers['x-admin-setup-key'] !== setupKey) return bad(res, 403, 'Registration is closed: accounts are created by an admin');
   const { email, password, full_name, role } = req.body || {};
   if (!isEmail(email)) return bad(res, 400, 'Valid email required');
-  if (typeof password !== 'string' || password.length < 8) return bad(res, 400, 'Password must be at least 8 characters');
+  { const pw = passwordProblem(password); if (pw) return bad(res, 400, pw); }
   if (!reqStr(req.body, 'full_name', 200)) return bad(res, 400, 'full_name required');
   const wanted = role || 'student';
   if (wanted === 'admin') {
@@ -131,7 +173,11 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   else if (typeof email === 'string' && email.includes('@')) { if (!isEmail(email)) return bad(res, 400, 'Email and password required'); user = await store.findUserByEmail(email); }
   else if (typeof email === 'string' && email.trim()) user = await store.findUserByUsername(email.trim());
   else return bad(res, 400, 'Email and password required');
-  if (!user || !(await bcrypt.compare(password, user.password_hash || ''))) return bad(res, 401, 'Invalid email or password');
+  const key = loginKey(email, username);
+  if (loginLocked(key)) return bad(res, 429, 'Too many failed attempts. Try again in a few minutes.');
+  const passwordOk = await bcrypt.compare(password, (user && user.password_hash) || DUMMY_HASH);
+  if (!user || !passwordOk) { loginFailed(key); return bad(res, 401, 'Invalid email or password'); }
+  loginFails.delete(key);
   return ok(res, { user: publicUser(user), token: sign(user) });
 }));
 app.get('/api/auth/me', auth, wrap(async (req, res) => ok(res, { user: publicUser(await store.getUser(req.user.id)) })));
@@ -145,8 +191,7 @@ app.put('/api/profile/me', auth, wrap(async (req, res) => {
 }));
 app.post('/api/profile/password', auth, wrap(async (req, res) => {
   const { current_password, new_password } = req.body || {};
-  if (typeof new_password !== 'string' || new_password.length < 8) return bad(res, 400, 'New password must be at least 8 characters');
-  if (new_password.length > 200) return bad(res, 400, 'New password is too long');
+  { const pw = passwordProblem(new_password, 'New password'); if (pw) return bad(res, 400, pw); }
   const u = await store.getUser(req.user.id);
   if (!u || !(await bcrypt.compare(String(current_password || ''), u.password_hash || ''))) return bad(res, 401, 'Current password is incorrect');
   await store.updateUser(u.id, { password_hash: await bcrypt.hash(new_password, 10) });
@@ -627,7 +672,7 @@ app.get('/api/admin/users', auth, roles('admin'), wrap(async (req, res) => ok(re
 app.post('/api/admin/users', auth, roles('admin'), wrap(async (req, res) => {
   const { email, password, full_name, role } = req.body || {};
   if (!isEmail(email)) return bad(res, 400, 'Valid email required');
-  if (typeof password !== 'string' || password.length < 8) return bad(res, 400, 'Password must be at least 8 characters');
+  { const pw = passwordProblem(password); if (pw) return bad(res, 400, pw); }
   if (!reqStr(req.body, 'full_name', 200)) return bad(res, 400, 'full_name required');
   const wanted = role || 'student';
   if (!['student', 'teacher', 'staff', 'admin'].includes(wanted)) return bad(res, 400, 'role must be student, teacher, staff or admin');
@@ -651,7 +696,7 @@ app.put('/api/admin/users/:id', auth, roles('admin'), wrap(async (req, res) => {
     patch.role = b.role;
   }
   if (b.password !== undefined) {
-    if (typeof b.password !== 'string' || b.password.length < 8) return bad(res, 400, 'Password must be at least 8 characters');
+    { const pw = passwordProblem(b.password); if (pw) return bad(res, 400, pw); }
     patch.password_hash = await bcrypt.hash(b.password, 10);
   }
   if (b.username !== undefined) {
@@ -729,7 +774,7 @@ app.get('/api/staff/students/:id', auth, staffOnly, wrap(async (req, res) => {
 app.post('/api/staff/students', auth, staffOnly, wrap(async (req, res) => {
   const b = req.body || {};
   if (!isEmail(b.email)) return bad(res, 400, 'Valid email required');
-  if (typeof b.password !== 'string' || b.password.length < 8) return bad(res, 400, 'Password must be at least 8 characters');
+  { const pw = passwordProblem(b.password); if (pw) return bad(res, 400, pw); }
   if (!reqStr(b, 'full_name', 200)) return bad(res, 400, 'full_name required');
   const username = normaliseUsername(b.username);
   if (username === false) return bad(res, 400, 'username must be 3-30 characters: letters, digits, underscore or dot only');
@@ -781,7 +826,7 @@ app.post('/api/staff/students/:id/password', auth, staffOnly, wrap(async (req, r
   const student = await staffFindStudent(req, res);
   if (!student) return;
   const password = req.body && req.body.password;
-  if (typeof password !== 'string' || password.length < 8) return bad(res, 400, 'Password must be at least 8 characters');
+  { const pw = passwordProblem(password); if (pw) return bad(res, 400, pw); }
   await store.updateUser(student.id, { password_hash: await bcrypt.hash(password, 10) });
   return ok(res, { updated: true });
 }));
