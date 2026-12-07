@@ -120,7 +120,7 @@ body.dashboard-page h3 { overflow-wrap: break-word; }
 }
 :lang(ar) .dash-page-title { font-family: var(--font-arabic); font-weight: 600; line-height: 1.4; }
 .dash-userchip { font-size: var(--fs-sm); color: var(--text-muted); margin-block-start: 0.35rem; }
-.dash-page-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.dash-page-title:focus { outline: none; } /* heading is only focused by script on view change (screen readers); it is not interactive */
 
 /* --------------------------------- Sidebar -------------------------------- */
 .dash-sidebar {
