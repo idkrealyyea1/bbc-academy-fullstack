@@ -33,6 +33,28 @@
     });
   }
 
+
+  /* Quiet reveal for cards, plates and photographs. Same safety rule: the
+     class is only added once the observer exists. */
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    var sel = '.path-row, .method-step, .cefr-level, .trust-item, .team-media, .story-media, .story-copy, .enrol-form, .voice-card';
+    var items = document.querySelectorAll(sel);
+    body.classList.add('js-reveal');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-in');
+        io.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    Array.prototype.forEach.call(items, function (el, i) {
+      el.classList.add('rv');
+      var sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+      el.style.setProperty('--d', Math.min(sib, 5) * 0.08 + 's');
+      io.observe(el);
+    });
+  }
+
   /* Contents strip: keep the current act marked while reading. */
   if (acts.length && links.length && 'IntersectionObserver' in window) {
     var byId = {};
