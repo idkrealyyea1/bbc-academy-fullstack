@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const { createStore, seedDemo } = require('./db');
+const { computeOverview } = require('./overview');
 
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-change-me';
@@ -613,6 +614,15 @@ app.get('/api/payments/me', auth, wrap(async (req, res) => ok(res, { payments: a
 app.get('/api/payments', auth, roles('admin'), wrap(async (req, res) => ok(res, { payments: await store.listPaymentsAll() })));
 
 // --- Admin ---
+// Admin overview: read-only numbers for the dashboard home. Computed from
+// rows the store already exposes, so MemoryStore and PgStore behave the same.
+app.get('/api/admin/overview', auth, roles('admin'), wrap(async (req, res) => {
+  const [users, courses, levels, enrolments, bookings, assignments, submissions, attendance] = await Promise.all([
+    store.listUsers(), store.listCourses(), store.listLevels(), store.listEnrolmentsAll(null),
+    store.listBookingRequests(), store.listAssignments(null), store.listSubmissions(null, null), store.listAttendance(null, null),
+  ]);
+  return ok(res, { overview: computeOverview({ users, courses, levels, enrolments, bookings, assignments, submissions, attendance }) });
+}));
 app.get('/api/admin/users', auth, roles('admin'), wrap(async (req, res) => ok(res, { users: (await store.listUsers()).map(publicUser) })));
 app.post('/api/admin/users', auth, roles('admin'), wrap(async (req, res) => {
   const { email, password, full_name, role } = req.body || {};
