@@ -302,11 +302,22 @@ function levelFor(score, total) {
   if (r < 0.25) return 'A1'; if (r < 0.45) return 'A2'; if (r < 0.65) return 'B1';
   if (r < 0.85) return 'B2'; if (r < 0.95) return 'C1'; return 'C2';
 }
-app.post('/api/placement-tests', auth, wrap(async (req, res) => {
-  const answers = req.body?.answers;
-  if (!Array.isArray(answers) || answers.length !== 20 || answers.some(a => ![0, 1, 2].includes(a))) return bad(res, 400, 'answers must be an array of 20 option indexes (0-2)');
+function scorePlacement(answers) {
+  if (!Array.isArray(answers) || answers.length !== 20 || answers.some(a => ![0, 1, 2].includes(a))) return null;
   let score = 0; answers.forEach((a, i) => { if (a === PLACEMENT_ANSWERS[i]) score++; });
-  const result = await store.createPlacement({ student_id: req.user.id, score, total: 20, recommended_level: levelFor(score, 20), answers });
+  return { score, total: 20, recommended_level: levelFor(score, 20) };
+}
+// Public, nothing stored: the placement page scores here so the answer key
+// never ships to the browser. Rate-limited because anyone can call it.
+app.post('/api/placement-score', rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true }), wrap(async (req, res) => {
+  const result = scorePlacement(req.body?.answers);
+  if (!result) return bad(res, 400, 'answers must be an array of 20 option indexes (0-2)');
+  return ok(res, { result });
+}));
+app.post('/api/placement-tests', auth, wrap(async (req, res) => {
+  const scored = scorePlacement(req.body?.answers);
+  if (!scored) return bad(res, 400, 'answers must be an array of 20 option indexes (0-2)');
+  const result = await store.createPlacement({ student_id: req.user.id, ...scored, answers: req.body.answers });
   return ok(res, { result }, 201);
 }));
 app.get('/api/placement-tests/me', auth, wrap(async (req, res) => ok(res, { results: await store.listPlacementsForUser(req.user.id) })));
