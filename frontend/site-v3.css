@@ -1,0 +1,70 @@
+/* ==========================================================================
+   Site v3: the new look for every public page (matches the home page).
+   Loaded last. Cream paper, pastel surfaces, pill controls, arch shapes,
+   rounded cards and soft shadows. Restyle only: no markup, JS or API change.
+   ========================================================================== */
+:root { --s3-rose:#f6dfdf; --s3-sage:#dfe9db; --s3-sky:#dde8f3; --s3-butter:#f8edc9; --s3-lilac:#e8e4f3; --s3-cream:#f5eee2;
+  --s3-shadow:0 1px 2px rgba(27,25,23,.04), 0 22px 44px -30px rgba(75,13,20,.3); }
+body { background:#fbf8f3; overflow-x:clip; }
+
+/* Header: soft floating bar, pill actions */
+.topbar { background:rgba(251,248,243,.86); border-block-end:0; box-shadow:0 12px 30px -26px rgba(75,13,20,.4); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.nav-links a { border-radius:999px; }
+.nav-links a:hover { background:var(--s3-butter); }
+.nav-links a.active, .nav-links a[aria-current="page"] { background:var(--s3-rose); color:var(--primary-deep); }
+.nav-links a.active::after, .nav-links a[aria-current="page"]::after { display:none; }
+.nav-cta, .btn, .lang-toggle { border-radius:999px; }
+.nav-cta:not(.nav-cta-ghost), .btn:not(.outline):not(.quiet) { box-shadow:0 14px 26px -16px rgba(138,28,38,.75); }
+.btn.outline, .btn.quiet { background:#fff; }
+.lang-toggle { background:#fff; }
+
+/* Page heads: a soft arch and blob behind the title */
+.page-head { position:relative; isolation:isolate; overflow:hidden; border-block-end:0; background:transparent; }
+.page-head::before { content:""; position:absolute; z-index:-1; width:30rem; height:30rem; border-radius:50%; background:var(--s3-rose); opacity:.7; inset-block-start:-14rem; inset-inline-end:-9rem; }
+.page-head::after { content:""; position:absolute; z-index:-1; width:9rem; height:12rem; border-radius:4.5rem 4.5rem 1.2rem 1.2rem; background:linear-gradient(160deg,var(--s3-sage),var(--s3-sky)); inset-block-end:-3rem; inset-block-start:auto; inset-inline-start:auto; inset-inline-end:12%; opacity:.9; height:12rem; }
+.page-head h1 { font-size:clamp(2.6rem,5.4vw,4.4rem); letter-spacing:-.015em; }
+.breadcrumb a { border-radius:99px; }
+.eyebrow::before { border-radius:99px; }
+
+/* Cards and panels */
+.card, .course-card, .contact-card, .quiz-panel, .faq-item, .discipline, .cefr-level, .journal-list > *, .alert, .empty-state, .teacher-card, .post-card {
+  border:0; border-radius:26px; box-shadow:var(--s3-shadow); background:#fff; }
+.course-card:hover, .contact-card:hover { transform:translateY(-3px); box-shadow:0 2px 4px rgba(27,25,23,.04), 0 30px 54px -30px rgba(75,13,20,.4); }
+.course-card img, .discipline img, .media img, .chapter-media img, .teacher-card img, .post-card img { border-radius:20px; }
+.chapter-media .media { border:0; border-radius:34px; overflow:hidden; box-shadow:var(--s3-shadow); }
+.chapter:nth-child(3n+1) .chapter-media .media { border-radius:999px 999px 34px 34px; }
+.section--tint, .section-soft { background:var(--s3-cream); border-radius:clamp(2rem,5vw,4rem) clamp(2rem,5vw,4rem) 0 0; }
+
+/* Level / filter chips as pastel pills */
+.filter-btn { border-radius:999px; border:0; background:#fff; box-shadow:var(--s3-shadow); padding-inline:1.1rem; }
+.filter-btn.active, .filter-btn[aria-pressed="true"] { background:var(--primary); color:#fff; box-shadow:0 12px 22px -14px rgba(138,28,38,.8); }
+.badge, .tag, .chip { border:0; border-radius:999px; background:var(--s3-butter); color:var(--text-secondary); }
+.badge--accent, .badge--crimson { background:var(--s3-rose); color:var(--primary-deep); }
+.badge--success { background:var(--s3-sage); } .badge--warning { background:var(--s3-butter); } .badge--danger { background:var(--s3-rose); }
+.course-card:nth-child(4n+1) .badge:first-child { background:var(--s3-sage); }
+.course-card:nth-child(4n+2) .badge:first-child { background:var(--s3-sky); }
+.course-card:nth-child(4n+3) .badge:first-child { background:var(--s3-lilac); }
+.cefr-code { display:inline-grid; place-items:center; border-radius:999px; background:var(--s3-rose); padding-inline:.8rem; }
+.cefr-level:nth-child(2n) .cefr-code { background:var(--s3-sky); } .cefr-level:nth-child(3n) .cefr-code { background:var(--s3-sage); }
+
+/* Forms */
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"], input[type="date"], input[type="url"], select, textarea {
+  border:1.5px solid transparent; border-radius:16px; background:#f6f1e8; }
+input:hover, select:hover, textarea:hover { background:#f2ebdf; border-color:transparent; }
+input:focus, select:focus, textarea:focus { background:#fff; border-color:var(--primary); box-shadow:0 0 0 4px rgba(138,28,38,.1); outline:0; }
+.contact-form, .booking-grid > :last-child, .test-aside, form.card { border-radius:30px; }
+.success, .demo-note { border:0; border-radius:16px; }
+.success { background:var(--s3-sage); } .demo-note { background:var(--s3-butter); }
+.accordion, .faq-item { border-radius:22px; }
+
+/* Footer: rounded cream top */
+.footer { background:var(--s3-cream); border-block-start:0; border-radius:clamp(2rem,5vw,3.5rem) clamp(2rem,5vw,3.5rem) 0 0; margin-block-start:clamp(2rem,4vw,3rem); }
+.footer-links a:hover { color:var(--primary); }
+
+@media (max-width:700px) {
+  .page-head::after { width:6rem; height:8rem; border-radius:3rem 3rem 1rem 1rem; inset-inline-end:6%; opacity:.6; }
+  .page-head::before { width:20rem; height:20rem; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .course-card, .contact-card, .card { transition:transform .3s var(--ease), box-shadow .3s var(--ease); }
+}

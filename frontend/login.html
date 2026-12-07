@@ -13,10 +13,10 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="system.css"><link rel="stylesheet" href="public.css"><link rel="stylesheet" href="login.css"><link rel="stylesheet" href="page-transition.css">
+<link rel="stylesheet" href="system.css"><link rel="stylesheet" href="public.css"><link rel="stylesheet" href="site-v3.css"><link rel="stylesheet" href="login-v3.css"><link rel="stylesheet" href="page-transition.css">
 <script>try{var l=localStorage.getItem('bbc-lang')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';}catch(e){}</script>
 </head>
-<body class="page-login"><div class="page-transition" id="pageTransition" aria-hidden="true"><div class="pt-panel pt-left"></div><div class="pt-panel pt-right"></div><div class="pt-content"><div class="pt-mark"><b>B</b><b>B</b><b>C</b></div><div class="pt-word">ACADEMY</div><div class="pt-line"></div><div class="pt-tag">English, with confidence</div></div></div>
+<body class="page-login lgv3"><div class="page-transition" id="pageTransition" aria-hidden="true"><div class="pt-panel pt-left"></div><div class="pt-panel pt-right"></div><div class="pt-content"><div class="pt-mark"><b>B</b><b>B</b><b>C</b></div><div class="pt-word">ACADEMY</div><div class="pt-line"></div><div class="pt-tag">English, with confidence</div></div></div>
 <a class="skip-link" href="#main" data-en="Skip to content" data-ar="تخطَّ إلى المحتوى">تخطَّ إلى المحتوى</a>
 <header class="topbar">
   <div class="wrap nav-inner">
@@ -40,37 +40,33 @@
 </header>
 
 <main id="main">
-  <section class="login-split" aria-labelledby="loginTitle">
-    <aside class="login-story">
-      <div class="login-story-inner">
-        <figure class="login-plate">
-          <div class="plate-img">
-            <img src="assets/hero-conversation.jpg" width="1000" height="1250" alt="Adults talking together in an English conversation club"
-              data-alt-en="Adults talking together in an English conversation club"
-              data-alt-ar="بالغون يتحدثون معًا في نادي محادثة بالإنجليزية" loading="eager" decoding="async">
+  <section class="lg" aria-labelledby="loginTitle">
+    <span class="lg-blob lg-blob--a" aria-hidden="true"></span><span class="lg-blob lg-blob--b" aria-hidden="true"></span>
+    <span class="lg-glyph lg-glyph--a" aria-hidden="true">Aa</span><span class="lg-glyph lg-glyph--b" aria-hidden="true">أب</span>
+    <div class="wrap lg-grid">
+      <div class="lg-stage">
+        <div class="lg-chat" aria-hidden="false">
+          <div class="lg-bub lg-bub--academy">
+            <span class="lg-who" data-en="The academy" data-ar="الأكاديمية">الأكاديمية</span>
+            <span class="lg-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <p data-en="Welcome back. Shall we pick up where you left off?" data-ar="أهلًا بعودتك. نكمل من حيث توقفنا؟">أهلًا بعودتك. نكمل من حيث توقفنا؟</p>
           </div>
-          <figcaption><span data-en="Inside the academy · conversation club" data-ar="داخل الأكاديمية · نادي المحادثة">داخل الأكاديمية · نادي المحادثة</span></figcaption>
-        </figure>
-        <div class="login-story-copy">
-          <p class="login-kicker" data-en="Student portal" data-ar="بوابة الطالب">بوابة الطالب</p>
-          <h2 class="login-quote" data-en="Your English voice deserves to be heard." data-ar="صوتك بالإنجليزية يستحق أن يُسمَع.">صوتك بالإنجليزية يستحق أن يُسمَع.</h2>
-          <p class="login-sub" data-en="One place for your lessons, homework, feedback and progress." data-ar="مكان واحد لدروسك وواجباتك وملاحظاتك وتقدّمك.">مكان واحد لدروسك وواجباتك وملاحظاتك وتقدّمك.</p>
+          <div class="lg-bub lg-bub--learner">
+            <span class="lg-who" data-en="You" data-ar="أنت">أنت</span>
+            <p data-en="Yes. I am ready." data-ar="نعم. أنا جاهز.">نعم. أنا جاهز.</p>
+          </div>
         </div>
-        <ol class="login-index">
-          <li><span class="idx">01</span><span data-en="Lessons and lesson links" data-ar="الدروس وروابط الحصص">الدروس وروابط الحصص</span></li>
-          <li><span class="idx">02</span><span data-en="Homework and submissions" data-ar="الواجبات والتسليمات">الواجبات والتسليمات</span></li>
-          <li><span class="idx">03</span><span data-en="Your teacher’s feedback" data-ar="ملاحظات معلّمك">ملاحظات معلّمك</span></li>
-          <li><span class="idx">04</span><span data-en="Attendance and progress" data-ar="الحضور والتقدّم">الحضور والتقدّم</span></li>
-        </ol>
+        <div class="lg-pills" aria-hidden="true">
+          <figure class="lg-pill"><img src="assets/hero-conversation.jpg" width="1000" height="1250" alt="" loading="eager" decoding="async"></figure>
+          <figure class="lg-pill"><img src="assets/story-first-words.jpg" width="1000" height="1250" alt="" loading="eager" decoding="async"></figure>
+          <figure class="lg-pill"><img src="assets/classroom-wide.jpg" width="1000" height="1250" alt="" loading="eager" decoding="async"></figure>
+        </div>
+        <ul class="lg-chips">
+          <li data-en="Lessons" data-ar="الدروس">الدروس</li><li data-en="Homework" data-ar="الواجبات">الواجبات</li><li data-en="Teacher feedback" data-ar="ملاحظات المعلم">ملاحظات المعلم</li><li data-en="Attendance and progress" data-ar="الحضور والتقدّم">الحضور والتقدّم</li>
+        </ul>
       </div>
-    </aside>
-
-    <div class="login-panel">
-      <div class="login-panel-inner">
-        <header class="login-head">
-          <span class="login-no" aria-hidden="true">01</span>
-          <p class="login-kicker" data-en="Student access" data-ar="دخول الطالب">دخول الطالب</p>
-        </header>
+      <div class="lg-card">
+        <span class="lg-tab" data-en="Your reply" data-ar="ردّك">ردّك</span>
         <h1 id="loginTitle" data-en="Welcome back" data-ar="أهلًا بعودتك">أهلًا بعودتك</h1>
         <p class="login-lead" data-en="Sign in to open your dashboard." data-ar="سجّل الدخول لفتح لوحتك.">سجّل الدخول لفتح لوحتك.</p>
 
