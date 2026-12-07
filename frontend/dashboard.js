@@ -8,6 +8,7 @@
   var lang = localStorage.getItem('bbc-lang') || 'ar';
   var t = function (en, ar) { return lang === 'ar' ? ar : en; };
   var h = function (v) { return api.esc(v); };
+  var safeHref = function (v) { return new RegExp('^https?:' + '//', 'i').test(String(v || '').trim()) ? String(v).trim() : ''; };
   var ready = false;
   var currentMe = null;
   function toast(msg, kind) {
@@ -958,9 +959,9 @@
     function lessonPage(l) {
       var n = lessons.indexOf(l) + 1;
       var links = [];
-      if (l.content_url) links.push('<a class="btn small" href="' + h(l.content_url) + '" target="_blank" rel="noopener">' + h(t('Open lesson content', 'افتح محتوى الدرس')) + '</a>');
-      if (l.material_url) links.push('<a class="btn small outline" href="' + h(l.material_url) + '" target="_blank" rel="noopener">' + h(t('Open the material', 'افتح المادة')) + '</a>');
-      if (l.live_class_url) links.push('<a class="btn small outline" href="' + h(l.live_class_url) + '" target="_blank" rel="noopener">' + h(t('Join the live class', 'انضم إلى الحصة المباشرة')) + '</a>');
+      if (safeHref(l.content_url)) links.push('<a class="btn small" href="' + h(safeHref(l.content_url)) + '" target="_blank" rel="noopener">' + h(t('Open lesson content', 'افتح محتوى الدرس')) + '</a>');
+      if (safeHref(l.material_url)) links.push('<a class="btn small outline" href="' + h(safeHref(l.material_url)) + '" target="_blank" rel="noopener">' + h(t('Open the material', 'افتح المادة')) + '</a>');
+      if (safeHref(l.live_class_url)) links.push('<a class="btn small outline" href="' + h(safeHref(l.live_class_url)) + '" target="_blank" rel="noopener">' + h(t('Join the live class', 'انضم إلى الحصة المباشرة')) + '</a>');
       // Homework attached to this lesson comes first; work set for the whole
       // course (no lesson) stays visible underneath so nothing disappears.
       var forLesson = asg.filter(function (a) { return a.lesson_id && String(a.lesson_id) === String(l.id); });
