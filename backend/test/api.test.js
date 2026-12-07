@@ -556,3 +556,12 @@ test('teachers edit and delete homework, due dates mark late work, and homework 
   assert.equal((await call('/api/assignments', { token: studentToken })).data.assignments.length, 0);
   assert.equal(store.submissions.filter(x => x.assignment_id === id).length, 0);
 });
+
+test('API sends browser hardening headers and keeps the existing ones', async () => {
+  const res = await fetch(base + '/api/health');
+  assert.match(res.headers.get('strict-transport-security') || '', /max-age=\d+/);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  assert.ok(res.headers.get('permissions-policy'));
+});
