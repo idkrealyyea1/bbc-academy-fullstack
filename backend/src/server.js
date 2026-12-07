@@ -33,13 +33,6 @@ const origins = (process.env.CORS_ORIGIN || 'http://localhost:8000,http://localh
 app.use(cors({ origin: (o, cb) => (!o || origins.includes(o) ? cb(null, true) : cb(new Error('CORS origin not allowed'))), credentials: true }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 100, standardHeaders: true }));
 
-// Constant-time comparison for secrets sent in headers.
-function sameSecret(given, expected) {
-  if (typeof given !== 'string' || typeof expected !== 'string') return false;
-  const a = require('crypto').createHash('sha256').update(given).digest();
-  const b = require('crypto').createHash('sha256').update(expected).digest();
-  return require('crypto').timingSafeEqual(a, b);
-}
 const bad = (res, code, msg) => res.status(code).json({ error: msg });
 const ok = (res, data, code = 200) => res.status(code).json(data);
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -51,6 +44,13 @@ const pick = (o, keys) => keys.reduce((r, k) => { if (o[k] !== undefined) r[k] =
 // is computed in the academy's time zone, never from the server clock.
 const ACADEMY_TZ = process.env.ACADEMY_TIMEZONE || 'Asia/Gaza';
 const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+// Constant-time comparison for secrets sent in headers.
+function sameSecret(given, expected) {
+  if (typeof given !== 'string' || typeof expected !== 'string') return false;
+  const a = require('crypto').createHash('sha256').update(given).digest();
+  const b = require('crypto').createHash('sha256').update(expected).digest();
+  return require('crypto').timingSafeEqual(a, b);
+}
 // Teachers sign in with a username. Returns null when absent, false when
 // present but invalid, otherwise the normalised value.
 function normaliseUsername(v) {
