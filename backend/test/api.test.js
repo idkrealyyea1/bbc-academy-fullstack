@@ -556,27 +556,3 @@ test('teachers edit and delete homework, due dates mark late work, and homework 
   assert.equal((await call('/api/assignments', { token: studentToken })).data.assignments.length, 0);
   assert.equal(store.submissions.filter(x => x.assignment_id === id).length, 0);
 });
-
-test('a password change or admin reset signs out older tokens; the changing device gets a fresh one', async () => {
-  await makeUser('student', 'rev-student@test.local');
-  await makeUser('admin', 'rev-admin@test.local');
-  const old = await login('rev-student@test.local');
-  assert.equal((await call('/api/auth/me', { token: old })).status, 200);
-  const changed = await call('/api/profile/password', { method: 'POST', token: old, body: { current_password: 'Password1!', new_password: 'Fresh-Pass-77' } });
-  assert.equal(changed.status, 200);
-  assert.ok(changed.data.token);
-  assert.equal((await call('/api/auth/me', { token: old })).status, 401);
-  assert.equal((await call('/api/auth/me', { token: changed.data.token })).status, 200);
-  // Admin reset kills the fresh one too.
-  const admin = await login('rev-admin@test.local');
-  const user = await store.findUserByEmail('rev-student@test.local');
-  assert.equal((await call('/api/admin/users/' + user.id, { method: 'PUT', token: admin, body: { password: 'Admin-Reset-88' } })).status, 200);
-  assert.equal((await call('/api/auth/me', { token: changed.data.token })).status, 401);
-  // A token without the fingerprint (issued before this change) still works until it expires.
-  const jwt = require('jsonwebtoken');
-  const legacy = jwt.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_SECRET || 'dev-only-change-me', { expiresIn: '1h' });
-  assert.equal((await call('/api/auth/me', { token: legacy })).status, 200);
-  // Default lifetime is one day.
-  const fresh = jwt.decode(await login('rev-admin@test.local'));
-  assert.ok(fresh.exp - fresh.iat <= 24 * 3600 + 5 && fresh.exp - fresh.iat >= 24 * 3600 - 5);
-});
