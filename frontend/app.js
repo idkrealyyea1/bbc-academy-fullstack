@@ -381,31 +381,31 @@
   }
 
   /* ------------------------------ placement quiz --------------------------- */
-  // Same order and answer indexes as backend/src/server.js PLACEMENT_ANSWERS.
-  // Keep the two lists in sync; the server re-scores every submission.
+  // Questions and options only. The answer key lives on the server
+  // (backend/src/server.js PLACEMENT_ANSWERS, same order) and scoring is done there.
   var QUIZ = [
-    { q_en: 'She ___ a teacher.', q_ar: 'هي ___ معلمة.', o: ['are', 'is', 'am'], a: 1 },
-    { q_en: 'They ___ students.', q_ar: 'هم ___ طلاب.', o: ['are', 'is', 'am'], a: 0 },
-    { q_en: 'Past of “go” is ___.', q_ar: 'الماضي من “go” هو ___.', o: ['goed', 'went', 'gone'], a: 1 },
-    { q_en: '“I have lived here ___ 2020.”', q_ar: '“I have lived here ___ 2020.”', o: ['for', 'since', 'from'], a: 1 },
-    { q_en: 'Which is most formal?', q_ar: 'أيها الأكثر رسمية؟', o: ['Wanna come?', 'Could you please join us?', 'Come now!'], a: 1 },
-    { q_en: '“Despite the rain, ___.”', q_ar: '“Despite the rain, ___.”', o: ['we went out', 'we go yesterday', 'we are go'], a: 0 },
-    { q_en: 'Choose the correct sentence.', q_ar: 'اختر الجملة الصحيحة.', o: ['I am go to school.', 'I go to school.', 'I going school.'], a: 1 },
-    { q_en: 'There ___ some milk in the fridge.', q_ar: 'يوجد ___ حليب في الثلاجة.', o: ['are', 'is', 'be'], a: 1 },
-    { q_en: 'He ___ TV every evening.', q_ar: 'هو ___ التلفاز كل مساء.', o: ['watches', 'watch', 'watching'], a: 0 },
-    { q_en: 'If it rains, we ___ at home.', q_ar: 'إذا أمطرت، سنبقى في المنزل.', o: ['stayed', 'will stay', 'would stayed'], a: 1 },
-    { q_en: 'This book is ___ than that one.', q_ar: 'هذا الكتاب ___ من ذاك.', o: ['cheaper', 'cheap', 'cheapest'], a: 0 },
-    { q_en: 'I’m looking forward to ___ you.', q_ar: 'أتطلع إلى ___ أنت.', o: ['seeing', 'see', 'saw'], a: 0 },
-    { q_en: 'By the time we arrived, the film ___.', q_ar: 'بحلول وصولنا، كان الفيلم ___.', o: ['had started', 'starts', 'has start'], a: 0 },
-    { q_en: 'She suggested ___ a break.', q_ar: 'اقترحت ___ استراحة.', o: ['to take', 'take', 'taking'], a: 2 },
-    { q_en: 'The report ___ by the manager yesterday.', q_ar: 'التقرير ___ من قبل المدير أمس.', o: ['wrote', 'was written', 'is writing'], a: 1 },
-    { q_en: 'Hardly ___ the room when the phone rang.', q_ar: 'Hardly ___ the room when the phone rang.', o: ['I had entered', 'had I entered', 'I entered'], a: 1 },
-    { q_en: 'Choose the correct question.', q_ar: 'اختر السؤال الصحيح.', o: ['Where you are from?', 'Where are you from?', 'Where from you are?'], a: 1 },
-    { q_en: 'I’d rather you ___ smoke here.', q_ar: 'أفضّل ألا ___ تدخّن هنا.', o: ['didn’t', 'don’t', 'won’t'], a: 0 },
-    { q_en: 'The word “ubiquitous” means ___.', q_ar: 'كلمة “ubiquitous” تعني ___.', o: ['rare', 'everywhere', 'expensive'], a: 1 },
-    { q_en: 'Not only ___ late, but he also forgot the file.', q_ar: 'Not only ___ late, but he also forgot the file.', o: ['he was', 'was he', 'he is'], a: 1 }
+    { q_en: 'She ___ a teacher.', q_ar: 'هي ___ معلمة.', o: ['are', 'is', 'am'] },
+    { q_en: 'They ___ students.', q_ar: 'هم ___ طلاب.', o: ['are', 'is', 'am'] },
+    { q_en: 'Past of “go” is ___.', q_ar: 'الماضي من “go” هو ___.', o: ['goed', 'went', 'gone'] },
+    { q_en: '“I have lived here ___ 2020.”', q_ar: '“I have lived here ___ 2020.”', o: ['for', 'since', 'from'] },
+    { q_en: 'Which is most formal?', q_ar: 'أيها الأكثر رسمية؟', o: ['Wanna come?', 'Could you please join us?', 'Come now!'] },
+    { q_en: '“Despite the rain, ___.”', q_ar: '“Despite the rain, ___.”', o: ['we went out', 'we go yesterday', 'we are go'] },
+    { q_en: 'Choose the correct sentence.', q_ar: 'اختر الجملة الصحيحة.', o: ['I am go to school.', 'I go to school.', 'I going school.'] },
+    { q_en: 'There ___ some milk in the fridge.', q_ar: 'يوجد ___ حليب في الثلاجة.', o: ['are', 'is', 'be'] },
+    { q_en: 'He ___ TV every evening.', q_ar: 'هو ___ التلفاز كل مساء.', o: ['watches', 'watch', 'watching'] },
+    { q_en: 'If it rains, we ___ at home.', q_ar: 'إذا أمطرت، سنبقى في المنزل.', o: ['stayed', 'will stay', 'would stayed'] },
+    { q_en: 'This book is ___ than that one.', q_ar: 'هذا الكتاب ___ من ذاك.', o: ['cheaper', 'cheap', 'cheapest'] },
+    { q_en: 'I’m looking forward to ___ you.', q_ar: 'أتطلع إلى ___ أنت.', o: ['seeing', 'see', 'saw'] },
+    { q_en: 'By the time we arrived, the film ___.', q_ar: 'بحلول وصولنا، كان الفيلم ___.', o: ['had started', 'starts', 'has start'] },
+    { q_en: 'She suggested ___ a break.', q_ar: 'اقترحت ___ استراحة.', o: ['to take', 'take', 'taking'] },
+    { q_en: 'The report ___ by the manager yesterday.', q_ar: 'التقرير ___ من قبل المدير أمس.', o: ['wrote', 'was written', 'is writing'] },
+    { q_en: 'Hardly ___ the room when the phone rang.', q_ar: 'Hardly ___ the room when the phone rang.', o: ['I had entered', 'had I entered', 'I entered'] },
+    { q_en: 'Choose the correct question.', q_ar: 'اختر السؤال الصحيح.', o: ['Where you are from?', 'Where are you from?', 'Where from you are?'] },
+    { q_en: 'I’d rather you ___ smoke here.', q_ar: 'أفضّل ألا ___ تدخّن هنا.', o: ['didn’t', 'don’t', 'won’t'] },
+    { q_en: 'The word “ubiquitous” means ___.', q_ar: 'كلمة “ubiquitous” تعني ___.', o: ['rare', 'everywhere', 'expensive'] },
+    { q_en: 'Not only ___ late, but he also forgot the file.', q_ar: 'Not only ___ late, but he also forgot the file.', o: ['he was', 'was he', 'he is'] }
   ];
-  var quizIdx = 0, quizScore = 0, quizAnswers = [], quizSaved = false;
+  var quizIdx = 0, quizAnswers = [], quizSaved = false, quizFinal = null, quizRun = 0;
   var BAND_NOTES = {
     A1: ['You are starting out. A beginner course will give you a confident foundation.', 'أنت في البداية. دورة المبتدئ ستمنحك أساسًا واثقًا.'],
     A2: ['You can handle simple, familiar situations. Elementary practice will build range.', 'تتعامل مع مواقف بسيطة ومألوفة. تدريب المستوى الابتدائي يوسّع قدرتك.'],
@@ -414,56 +414,79 @@
     C1: ['You use English flexibly and effectively. Advanced work will refine nuance.', 'تستخدم الإنجليزية بمرونة وفعالية. مستوى المتقدم يصقل الفروق الدقيقة.'],
     C2: ['You have near-native command. Proficiency work will focus on precision and register.', 'لديك تحكم شبه كامل. مستوى الإتقان يركز على الدقة والمقام.']
   };
-  function quizLevel(score, total) {
-    var r = score / total;
-    if (r < 0.25) return 'A1';
-    if (r < 0.45) return 'A2';
-    if (r < 0.65) return 'B1';
-    if (r < 0.85) return 'B2';
-    if (r < 0.95) return 'C1';
-    return 'C2';
-  }
   function quizStart() {
-    quizIdx = 0; quizScore = 0; quizAnswers = []; quizSaved = false;
+    quizIdx = 0; quizAnswers = []; quizSaved = false; quizFinal = null; quizRun++;
     window.__quizActive = true;
     quizShow();
   }
   function quizAnswer(i) {
-    if (i === QUIZ[quizIdx].a) quizScore++;
     quizAnswers.push(i);
     quizIdx++;
     quizShow();
+  }
+  // Scoring happens on the server so the answer key is never sent to the browser.
+  function quizScoreOnServer() {
+    var box = document.getElementById('quizBox');
+    if (!box) return;
+    var lang = getLang();
+    var run = quizRun;
+    if (!(window.BBC_API && window.BBC_API.base())) {
+      box.innerHTML = '<div class="quiz-result"><p>' + esc(lang === 'ar'
+        ? 'تصحيح الاختبار يتم على خادم الأكاديمية، وهو غير متصل في هذا العرض التجريبي.'
+        : 'The test is scored on the academy server, which is not connected in this demo.') + '</p>'
+        + '<div class="btn-row"><button class="btn outline" type="button" data-quiz-restart>' + esc(lang === 'ar' ? 'إعادة الاختبار' : 'Retake the test') + '</button></div></div>';
+      box.querySelector('[data-quiz-restart]').addEventListener('click', quizStart);
+      return;
+    }
+    box.innerHTML = '<div class="quiz-result"><p class="meta">' + esc(lang === 'ar' ? 'نقوم بتصحيح إجاباتك…' : 'Scoring your answers…') + '</p></div>';
+    window.BBC_API.req('/api/placement-score', { method: 'POST', body: { answers: quizAnswers } })
+      .then(function (d) {
+        if (run !== quizRun) return;
+        quizFinal = d.result;
+        quizResult(quizFinal);
+        if (!quizSaved && localStorage.getItem('bbc-token')) {
+          quizSaved = true;
+          window.BBC_API.req('/api/placement-tests', { method: 'POST', body: { answers: quizAnswers } })
+            .catch(function () { /* the result on screen still stands */ });
+        }
+      })
+      .catch(function (err) {
+        if (run !== quizRun) return;
+        var l = getLang();
+        box.innerHTML = '<div class="quiz-result"><p class="api-error" role="alert">' + esc((l === 'ar' ? 'تعذّر تصحيح الاختبار: ' : 'Could not score the test: ') + (err && err.message ? err.message : '')) + '</p>'
+          + '<div class="btn-row"><button class="btn" type="button" data-quiz-retry>' + esc(l === 'ar' ? 'حاول مرة أخرى' : 'Try again') + '</button>'
+          + '<button class="btn outline" type="button" data-quiz-restart>' + esc(l === 'ar' ? 'إعادة الاختبار' : 'Retake the test') + '</button></div></div>';
+        box.querySelector('[data-quiz-retry]').addEventListener('click', quizScoreOnServer);
+        box.querySelector('[data-quiz-restart]').addEventListener('click', quizStart);
+      });
+  }
+  function quizResult(r) {
+    var box = document.getElementById('quizBox');
+    if (!box) return;
+    var lang = getLang();
+    var lvl = r.recommended_level;
+    var band = BAND_NOTES[lvl] || ['', ''];
+    box.innerHTML = '<div class="quiz-result">'
+      + '<p class="meta">' + esc(lang === 'ar' ? 'نتيجتك' : 'Your result') + '</p>'
+      + '<p class="quiz-score">' + esc(String(r.score)) + '<span class="muted" style="font-size:1rem"> / ' + esc(String(r.total)) + '</span></p>'
+      + '<span class="quiz-band" id="quizLevel">' + esc(lvl) + '</span>'
+      + '<h2>' + esc(lang === 'ar' ? 'نقطة بداية واضحة' : 'A clear starting point') + '</h2>'
+      + '<p>' + esc(lang === 'ar' ? band[1] : band[0]) + '</p>'
+      + '<p class="help">' + esc(lang === 'ar'
+        ? 'هذا الاختبار دليل لتحديد المستوى وليس امتحانًا رسميًا. تؤكد الأكاديمية مستواك عند التسجيل.'
+        : 'This is a placement guide, not an official exam. The academy confirms your level at enrolment.') + '</p>'
+      + '<div class="btn-row"><a class="btn" href="courses.html">' + esc(lang === 'ar' ? 'تصفّح الدورات' : 'Browse courses') + '</a>'
+      + '<button class="btn outline" type="button" data-quiz-restart>' + esc(lang === 'ar' ? 'إعادة الاختبار' : 'Retake the test') + '</button>'
+      + '<a class="btn quiet" href="booking.html">' + esc(lang === 'ar' ? 'تحدّث مع الأكاديمية' : 'Talk to the academy') + '</a></div>'
+      + '</div>';
+    box.querySelector('[data-quiz-restart]').addEventListener('click', quizStart);
   }
   function quizShow() {
     var box = document.getElementById('quizBox');
     if (!box) return;
     var lang = getLang();
     if (quizIdx >= QUIZ.length) {
-      var lvl = quizLevel(quizScore, QUIZ.length);
-      var band = BAND_NOTES[lvl] || ['', ''];
-      box.innerHTML = '<div class="quiz-result">'
-        + '<p class="meta">' + esc(lang === 'ar' ? 'نتيجتك' : 'Your result') + '</p>'
-        + '<p class="quiz-score">' + quizScore + '<span class="muted" style="font-size:1rem"> / ' + QUIZ.length + '</span></p>'
-        + '<span class="quiz-band" id="quizLevel">' + esc(lvl) + '</span>'
-        + '<h2>' + esc(lang === 'ar' ? 'نقطة بداية واضحة' : 'A clear starting point') + '</h2>'
-        + '<p>' + esc(lang === 'ar' ? band[1] : band[0]) + '</p>'
-        + '<p class="help">' + esc(lang === 'ar'
-          ? 'هذا الاختبار دليل لتحديد المستوى وليس امتحانًا رسميًا. تؤكد الأكاديمية مستواك عند التسجيل.'
-          : 'This is a placement guide, not an official exam. The academy confirms your level at enrolment.') + '</p>'
-        + '<div class="btn-row"><a class="btn" href="courses.html">' + esc(lang === 'ar' ? 'تصفّح الدورات' : 'Browse courses') + '</a>'
-        + '<button class="btn outline" type="button" data-quiz-restart>' + esc(lang === 'ar' ? 'إعادة الاختبار' : 'Retake the test') + '</button>'
-        + '<a class="btn quiet" href="booking.html">' + esc(lang === 'ar' ? 'تحدّث مع الأكاديمية' : 'Talk to the academy') + '</a></div>'
-        + '</div>';
-      box.querySelector('[data-quiz-restart]').addEventListener('click', quizStart);
-      if (!quizSaved && window.BBC_API && window.BBC_API.base() && localStorage.getItem('bbc-token')) {
-        quizSaved = true;
-        window.BBC_API.req('/api/placement-tests', { method: 'POST', body: { answers: quizAnswers } })
-          .then(function (d) {
-            var saved = document.getElementById('quizLevel');
-            if (saved && d.result && d.result.recommended_level) saved.textContent = d.result.recommended_level;
-          })
-          .catch(function () { /* the guide on screen still stands; the API error is not hidden on purpose */ });
-      }
+      if (quizFinal) quizResult(quizFinal); else quizScoreOnServer();
       return;
     }
     var q = QUIZ[quizIdx];
