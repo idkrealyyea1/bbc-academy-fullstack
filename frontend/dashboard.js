@@ -855,7 +855,9 @@
       var sbtn = form.querySelector('button[type="submit"]');
       setBusy(sbtn, true);
       try {
-        await api.req('/api/profile/password', { method: 'POST', body: { current_password: form.elements.current_password.value, new_password: form.elements.new_password.value } });
+        var changed = await api.req('/api/profile/password', { method: 'POST', body: { current_password: form.elements.current_password.value, new_password: form.elements.new_password.value } });
+        // Older sessions stop working after a password change; keep this one signed in.
+        if (changed && changed.token) localStorage.setItem('bbc-token', changed.token);
         form.reset();
         if (okMsg) { okMsg.hidden = false; okMsg.textContent = t('Password changed. It works from your next login.', 'تم تغيير كلمة المرور. ستُستخدم عند تسجيل الدخول القادم.'); }
       } catch (err) {
