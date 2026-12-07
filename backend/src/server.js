@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const { createStore, seedDemo } = require('./db');
@@ -58,7 +59,13 @@ function todayInAcademyTz() {
 // high without blocking a real class intake.
 const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true });
 function publicUser(u) { if (!u) return null; const { password_hash, ...rest } = u; return rest; }
-function sign(u) { return jwt.sign({ id: u.id, email: u.email, role: u.role }, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }); }
+// 'pv' is a short fingerprint of the current password hash, so a token stops
+// working once its owner (or an admin) changes the password. No database
+// column needed. Tokens issued before this change have no 'pv' and keep working
+// until they expire.
+const pwVersion = u => crypto.createHash('sha256').update(String(u.password_hash || '')).digest('hex').slice(0, 16);
+const tokenStale = (payload, u) => payload.pv !== undefined && payload.pv !== pwVersion(u);
+function sign(u) { return jwt.sign({ id: u.id, email: u.email, role: u.role, pv: pwVersion(u) }, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '1d' }); }
 async function auth(req, res, next) {
   const h = req.headers.authorization || '';
   const t = h.startsWith('Bearer ') ? h.slice(7) : null;
@@ -68,7 +75,7 @@ async function auth(req, res, next) {
     // The JWT role is up to 7 days old: re-read the user so a deleted or
     // demoted account loses access immediately instead of at token expiry.
     const u = await store.getUser(payload.id);
-    if (!u) return bad(res, 401, 'Invalid or expired token');
+    if (!u || tokenStale(payload, u)) return bad(res, 401, 'Invalid or expired token');
     req.user = { id: u.id, email: u.email, role: u.role };
     next();
   } catch { return bad(res, 401, 'Invalid or expired token'); }
@@ -80,7 +87,7 @@ function optionalAuth(req, res, next) {
   let payload;
   try { payload = jwt.verify(t, JWT_SECRET); } catch { return next(); }
   store.getUser(payload.id).then(u => {
-    if (u) req.user = { id: u.id, email: u.email, role: u.role };
+    if (u && !tokenStale(payload, u)) req.user = { id: u.id, email: u.email, role: u.role };
     next();
   }).catch(() => next());
 }
@@ -150,9 +157,9 @@ app.post('/api/profile/password', auth, wrap(async (req, res) => {
   const u = await store.getUser(req.user.id);
   if (!u || !(await bcrypt.compare(String(current_password || ''), u.password_hash || ''))) return bad(res, 401, 'Current password is incorrect');
   await store.updateUser(u.id, { password_hash: await bcrypt.hash(new_password, 10) });
-  // Existing JWTs stay valid until they expire (7 days by default); the new
-  // password applies to the next sign-in.
-  return ok(res, { updated: true });
+  // Tokens issued before this password change stop working (see pwVersion);
+  // the response carries a fresh one so this device stays signed in.
+  return ok(res, { updated: true, token: sign(await store.getUser(u.id)) });
 }));
 
 // --- Levels & courses ---
