@@ -33,6 +33,13 @@ const origins = (process.env.CORS_ORIGIN || 'http://localhost:8000,http://localh
 app.use(cors({ origin: (o, cb) => (!o || origins.includes(o) ? cb(null, true) : cb(new Error('CORS origin not allowed'))), credentials: true }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 100, standardHeaders: true }));
 
+// Constant-time comparison for secrets sent in headers.
+function sameSecret(given, expected) {
+  if (typeof given !== 'string' || typeof expected !== 'string') return false;
+  const a = require('crypto').createHash('sha256').update(given).digest();
+  const b = require('crypto').createHash('sha256').update(expected).digest();
+  return require('crypto').timingSafeEqual(a, b);
+}
 const bad = (res, code, msg) => res.status(code).json({ error: msg });
 const ok = (res, data, code = 200) => res.status(code).json(data);
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -102,7 +109,7 @@ app.post('/api/auth/register', registerLimiter, wrap(async (req, res) => {
   // account, so public registration is closed unless the caller holds the
   // admin setup key (the same key that bootstraps the first admin).
   const setupKey = process.env.ADMIN_SETUP_KEY;
-  if (!setupKey || req.headers['x-admin-setup-key'] !== setupKey) return bad(res, 403, 'Registration is closed: accounts are created by an admin');
+  if (!setupKey || !sameSecret(req.headers['x-admin-setup-key'], setupKey)) return bad(res, 403, 'Registration is closed: accounts are created by an admin');
   const { email, password, full_name, role } = req.body || {};
   if (!isEmail(email)) return bad(res, 400, 'Valid email required');
   if (typeof password !== 'string' || password.length < 8) return bad(res, 400, 'Password must be at least 8 characters');
@@ -110,7 +117,7 @@ app.post('/api/auth/register', registerLimiter, wrap(async (req, res) => {
   const wanted = role || 'student';
   if (wanted === 'admin') {
     const key = process.env.ADMIN_SETUP_KEY;
-    if (!key || req.headers['x-admin-setup-key'] !== key) return bad(res, 403, 'Admin registration requires ADMIN_SETUP_KEY');
+    if (!key || !sameSecret(req.headers['x-admin-setup-key'], key)) return bad(res, 403, 'Admin registration requires ADMIN_SETUP_KEY');
   } else if (wanted !== 'student') {
     return bad(res, 403, 'Teachers and staff are created by an admin');
   }
@@ -197,6 +204,11 @@ app.put('/api/courses/:id', auth, roles('admin', 'teacher'), wrap(async (req, re
   if (!c) return bad(res, 404, 'Course not found');
   if (!canManageCourse(req.user, c)) return bad(res, 403, 'You can only edit your own courses');
   const patch = pick(req.body || {}, ['slug', 'level_id', 'title_en', 'title_ar', 'description_en', 'description_ar', 'duration_weeks', 'is_published']);
+  for (const f of ['slug', 'title_en', 'title_ar', 'description_en', 'description_ar']) {
+    if (patch[f] !== undefined && patch[f] !== null && (typeof patch[f] !== 'string' || patch[f].length > 5000)) return bad(res, 400, `${f} must be text`);
+  }
+  if (patch.duration_weeks !== undefined && patch.duration_weeks !== null && !(Number.isInteger(patch.duration_weeks) && patch.duration_weeks > 0 && patch.duration_weeks < 1000)) return bad(res, 400, 'duration_weeks must be a whole number');
+  if (patch.is_published !== undefined && typeof patch.is_published !== 'boolean') return bad(res, 400, 'is_published must be true or false');
   // Only an admin may move a course to another teacher (a teacher must not be
   // able to hand their course to someone else, or take one over).
   if (req.body && req.body.teacher_id !== undefined && req.user.role !== 'admin') {
@@ -234,7 +246,8 @@ app.get('/api/lessons', auth, wrap(async (req, res) => {
   }
   if (req.user.role === 'student') return ok(res, { lessons: await store.listLessonsForStudent(req.user.id) });
   if (req.user.role === 'teacher') return ok(res, { lessons: await store.listLessonsForTeacher(req.user.id) });
-  return ok(res, { lessons: await store.listLessons() });
+  // Admin sees every lesson; other roles (staff) have no lesson access here.
+  return ok(res, { lessons: req.user.role === 'admin' ? await store.listLessons() : [] });
 }));
 app.post('/api/lessons', auth, roles('admin', 'teacher'), wrap(async (req, res) => {
   const b = req.body || {};
@@ -434,6 +447,8 @@ app.post('/api/assignments', auth, roles('admin', 'teacher'), wrap(async (req, r
     const lessons = await store.listLessons(course.id);
     if (!lessons.some(l => l.id === req.body.lesson_id)) return bad(res, 400, 'lesson_id must be a lesson of this course');
   }
+  if (req.body.due_date && !isDate(req.body.due_date)) return bad(res, 400, 'due_date must be YYYY-MM-DD');
+  if (req.body.description !== undefined && req.body.description !== null && (typeof req.body.description !== 'string' || req.body.description.length > 5000)) return bad(res, 400, 'description must be text (max 5000 characters)');
   const questions = normaliseQuestions(req.body.questions);
   if (questions === null) return bad(res, 400, 'questions must be a valid list (max 30) of choose, complete, translate or short-answer questions');
   const decoded = decodeHomeworkFile(req.body.file);
@@ -563,7 +578,9 @@ app.post('/api/submissions/:id/grade', auth, roles('admin', 'teacher'), wrap(asy
   if (!submission) return bad(res, 404, 'Submission not found');
   const assignment = await store.getAssignment(submission.assignment_id);
   if (!assignment || !canManageCourse(req.user, { teacher_id: assignment.teacher_id })) return bad(res, 403, 'You can only grade your own courses');
-  const s = await store.gradeSubmission(submission.id, grade, req.body?.feedback || null);
+  const feedback = req.body?.feedback;
+  if (feedback !== undefined && feedback !== null && (typeof feedback !== 'string' || feedback.length > 5000)) return bad(res, 400, 'feedback must be text (max 5000 characters)');
+  const s = await store.gradeSubmission(submission.id, grade, feedback || null);
   return ok(res, { submission: s });
 }));
 
