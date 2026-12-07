@@ -33,6 +33,21 @@ const origins = (process.env.CORS_ORIGIN || 'http://localhost:8000,http://localh
 app.use(cors({ origin: (o, cb) => (!o || origins.includes(o) ? cb(null, true) : cb(new Error('CORS origin not allowed'))), credentials: true }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 100, standardHeaders: true }));
 
+// Links teachers and students paste in. Only web links are kept: a javascript:
+// or data: link would run in the next person's browser when they click it.
+// Returns null when empty, false when not an acceptable web link.
+function cleanUrl(v, max = 500) {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string') return false;
+  let t = v.trim();
+  if (!t) return null;
+  if (t.length > max || /[\u0000-\u0020<>"']/.test(t)) return false;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) t = 'https://' + t.replace(/^\/\//, '');
+  try {
+    const u = new URL(t);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname ? u.toString() : false;
+  } catch { return false; }
+}
 const bad = (res, code, msg) => res.status(code).json({ error: msg });
 const ok = (res, data, code = 200) => res.status(code).json(data);
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -242,7 +257,13 @@ app.post('/api/lessons', auth, roles('admin', 'teacher'), wrap(async (req, res) 
   const course = await store.getCourse(b.course_id);
   if (!course) return bad(res, 404, 'Course not found');
   if (!canManageCourse(req.user, course)) return bad(res, 403, 'You can only add lessons to your own courses');
-  return ok(res, { lesson: await store.createLesson({ course_id: course.id, title_en: b.title_en.trim(), title_ar: b.title_ar || null, content_url: b.content_url || null, material_url: b.material_url || null, live_class_url: b.live_class_url || null, order_no: b.order_no || 1 }) }, 201);
+  const urls = {};
+  for (const f of ['content_url', 'material_url', 'live_class_url']) {
+    const u = cleanUrl(b[f]);
+    if (u === false) return bad(res, 400, `${f} must be a web link starting with http:// or https://`);
+    urls[f] = u;
+  }
+  return ok(res, { lesson: await store.createLesson({ course_id: course.id, title_en: b.title_en.trim(), title_ar: b.title_ar || null, content_url: urls.content_url, material_url: urls.material_url, live_class_url: urls.live_class_url, order_no: b.order_no || 1 }) }, 201);
 }));
 
 // --- Booking requests (anonymous: students apply BEFORE having an account) ---
@@ -544,7 +565,9 @@ app.post('/api/submissions', auth, roles('student'), wrap(async (req, res) => {
     payload = { content_text: marked.summary, content_url: null, answers: marked.answers, auto_score: marked.score, auto_total: marked.total };
   } else {
     if (!reqStr(req.body, 'content_text', 5000) && !reqStr(req.body, 'content_url', 1000)) return bad(res, 400, 'content_text or content_url required');
-    payload = { content_text: req.body.content_text || null, content_url: req.body.content_url || null };
+    const submittedUrl = cleanUrl(req.body.content_url, 1000);
+    if (submittedUrl === false) return bad(res, 400, 'content_url must be a web link starting with http:// or https://');
+    payload = { content_text: req.body.content_text || null, content_url: submittedUrl };
   }
   // Late is decided when the work arrives: a due date moved later must not
   // rewrite history. Dates are compared in the academy's timezone.
