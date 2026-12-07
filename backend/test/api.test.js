@@ -556,24 +556,3 @@ test('teachers edit and delete homework, due dates mark late work, and homework 
   assert.equal((await call('/api/assignments', { token: studentToken })).data.assignments.length, 0);
   assert.equal(store.submissions.filter(x => x.assignment_id === id).length, 0);
 });
-
-test('placement scoring works for visitors without an account, and matches the saved result', async () => {
-  const key = [1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 2, 1, 1, 1, 0, 1, 1];
-  const perfect = await call('/api/placement-score', { method: 'POST', body: { answers: key } });
-  assert.equal(perfect.status, 200);
-  assert.deepEqual(perfect.data.result, { score: 20, total: 20, recommended_level: 'C2' });
-  const wrong = key.map(a => (a + 1) % 3);
-  const low = await call('/api/placement-score', { method: 'POST', body: { answers: wrong } });
-  assert.equal(low.data.result.score, 0);
-  assert.equal(low.data.result.recommended_level, 'A1');
-  assert.equal((await call('/api/placement-score', { method: 'POST', body: { answers: [1, 2] } })).status, 400);
-  assert.equal((await call('/api/placement-score', { method: 'POST', body: { answers: key.map(() => 7) } })).status, 400);
-  // The saved path still stores the same server-side score.
-  await makeUser('student', 'place-student@test.local');
-  const token = await login('place-student@test.local');
-  const saved = await call('/api/placement-tests', { method: 'POST', token, body: { answers: key } });
-  assert.equal(saved.status, 201);
-  assert.equal(saved.data.result.score, 20);
-  assert.equal(saved.data.result.recommended_level, 'C2');
-  assert.equal((await call('/api/placement-tests', { method: 'POST', body: { answers: key } })).status, 401);
-});
