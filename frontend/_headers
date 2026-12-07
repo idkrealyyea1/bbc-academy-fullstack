@@ -1,0 +1,9 @@
+# Cloudflare Pages response headers for every page and file.
+# The API address in connect-src must match frontend/config.js (API_BASE_URL).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Cf1z9qJasGlUCPo+40WDNJejjpSll3nLsbQKqjlsr1E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://bbc-academy-fullstack.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=15552000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
